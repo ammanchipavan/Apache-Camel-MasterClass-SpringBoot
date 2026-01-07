@@ -1,4 +1,4 @@
-package com.decodedbytes.beans;
+package com.camel.beans;
 
 import lombok.Data;
 

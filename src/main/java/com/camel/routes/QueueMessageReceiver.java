@@ -1,4 +1,4 @@
-package com.decodedbytes.routes;
+package com.camel.routes;
 
 import org.apache.camel.LoggingLevel;
 import org.apache.camel.builder.RouteBuilder;
@@ -10,6 +10,6 @@ public class QueueMessageReceiver extends RouteBuilder {
     public void configure() throws Exception {
 
         from("activemq:queue:nameaddressqueue")
-                .log(LoggingLevel.INFO, ">>>>>>>>>>> Received Queue Message: ${body}");
+               .log(LoggingLevel.INFO, ">>>>>>>>>>> Received Queue Message: ${body}");
     }
 }

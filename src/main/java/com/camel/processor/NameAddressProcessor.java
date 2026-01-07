@@ -1,9 +1,10 @@
-package com.decodedbytes.processor;
+package com.camel.processor;
 
-import com.decodedbytes.beans.InboundNameAddress;
-import com.decodedbytes.beans.OutboundNameAddress;
 import org.apache.camel.Exchange;
 import org.apache.camel.Processor;
+
+import com.camel.beans.InboundNameAddress;
+import com.camel.beans.OutboundNameAddress;
 
 public class NameAddressProcessor implements Processor {
     @Override

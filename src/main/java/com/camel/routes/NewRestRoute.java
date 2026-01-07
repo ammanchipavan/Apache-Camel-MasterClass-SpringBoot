@@ -1,11 +1,12 @@
-package com.decodedbytes.routes;
+package com.camel.routes;
 
-import com.decodedbytes.beans.InboundNameAddress;
 import org.apache.camel.Exchange;
 import org.apache.camel.LoggingLevel;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.model.rest.RestBindingMode;
 import org.springframework.stereotype.Component;
+
+import com.camel.beans.InboundNameAddress;
 
 import javax.jms.JMSException;
 import java.net.ConnectException;
@@ -17,7 +18,11 @@ public class NewRestRoute extends RouteBuilder {
 
         restConfiguration().component("jetty").host("0.0.0.0").port(8080).bindingMode(RestBindingMode.json).enableCORS(true);
 
-        onException(JMSException.class, ConnectException.class)
+        onException(JMSException.class)
+                .handled(true)
+                .log(LoggingLevel.INFO, "JMS connection could not be established");
+
+        onException(ConnectException.class)
                 .handled(true)
                 .log(LoggingLevel.INFO, "JMS connection could not be established");
 
@@ -36,7 +41,10 @@ public class NewRestRoute extends RouteBuilder {
 
         from("direct:persistMessage")
                 .routeId("persistMessageRouteId")
-                .to("jpa:"+InboundNameAddress.class.getName());
+                // usePersist=true ensures EntityManager.persist() is used so
+                // the database-generated identity value is correctly applied
+                // and Hibernate does not attempt to insert a NULL id.
+                .to("jpa:"+InboundNameAddress.class.getName()+"?usePersist=true");
 
         from("seda:sendToQueue")
                 .routeId("sendToQueueRouteId")
