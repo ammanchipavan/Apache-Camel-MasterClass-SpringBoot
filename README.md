@@ -1,1 +1,1 @@
-advanced-apache-camel
+advanced-apache-camel-h2db
