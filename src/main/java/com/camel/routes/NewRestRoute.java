@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.camel.beans.InboundNameAddress;
 
-import javax.jms.JMSException;
+import jakarta.jms.JMSException;
 import java.net.ConnectException;
 
 @Component
@@ -16,7 +16,8 @@ public class NewRestRoute extends RouteBuilder {
     @Override
     public void configure() throws Exception {
 
-        restConfiguration().component("jetty").host("0.0.0.0").port(8080).bindingMode(RestBindingMode.json).enableCORS(true);
+        // use platform-http to integrate with the embedded Spring Boot web server instead of Camel Jetty
+        restConfiguration().component("platform-http").host("0.0.0.0").port(8080).bindingMode(RestBindingMode.json).enableCORS(true);
 
         onException(JMSException.class)
                 .handled(true)
@@ -28,14 +29,15 @@ public class NewRestRoute extends RouteBuilder {
 
         rest("masterclass")
                 .produces("application/json")
-                .post("nameAddress").type(InboundNameAddress.class).route().routeId("newRestRouteId")
+                .post("nameAddress").type(InboundNameAddress.class).to("direct:handleRestNameAddress");
+
+        from("direct:handleRestNameAddress")
+                .routeId("newRestRouteId")
                 .log(LoggingLevel.INFO, String.valueOf(simple("${body}")))
                 .to("direct:persistMessage")
                 .wireTap("seda:sendToQueue")
-
                 .setHeader(Exchange.HTTP_RESPONSE_CODE, constant(200))
-                .transform().simple("Message Processed: ${body}")
-                .endRest();
+                .transform().simple("Message Processed: ${body}");
 
 
 
@@ -46,9 +48,10 @@ public class NewRestRoute extends RouteBuilder {
                 // and Hibernate does not attempt to insert a NULL id.
                 .to("jpa:"+InboundNameAddress.class.getName()+"?usePersist=true");
 
-        from("seda:sendToQueue")
-                .routeId("sendToQueueRouteId")
-                .to("activemq:queue:nameaddressqueue");
+        // In dev we use a SEDA queue to decouple and allow a separate consumer
+        // The actual consumer is implemented in `QueueMessageReceiver` so
+        // we do not define another consumer here to avoid multiple consumers
+        // for the same endpoint which is not allowed.
 
     }
 }
